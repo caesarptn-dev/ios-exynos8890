@@ -1,0 +1,18 @@
+diff --git a/bsd/dev/herolte_gpu.c b/bsd/dev/herolte_gpu.c
+index 4fdb71e..4a49ac7 100644
+--- a/bsd/dev/herolte_gpu.c
++++ b/bsd/dev/herolte_gpu.c
+@@ -449,6 +449,13 @@ hg_clock_set(void)
+ 		printf("HEROLTE GPU: clock: herogpu_mhz=%u not accepted\n", mhz);
+ 		return;
+ 	}
++	/*
++	 * herolte_apm_pmic_read() is refused until the touch thread has started the APM (about 12 s into the boot). Asked
++	 * earlier, the clock was left at 260 MHz for good ("sometimes the GPU does not load"): wait for it, 40 s at most.
++	 */
++	for (unsigned w = 0; w < 400 && !herolte_apm_pmic_read(0x26, &now); w++) {
++		hg_msleep(100);
++	}
+ 	/* The voltage first, and read back: without it the clock stays as the bootloader left it. */
+ 	if (!herolte_apm_pmic_read(0x26, &now)) {
+ 		printf("HEROLTE GPU: clock: cannot read vdd_g3d, %u MHz not set\n", mhz);
